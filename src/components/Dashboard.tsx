@@ -8,6 +8,7 @@ import EventCard      from "./EventCard";
 import CaneModel      from "./CaneModel";
 import MapView        from "./MapView";
 import AssistantPanel from "./AssistantPanel";
+import LogsSidebar    from "./LogsSidebar";
 
 import {
   CaneEvent,
@@ -21,7 +22,11 @@ import {
 } from "@/lib/mockData";
 
 import { generateEvent, moveDevice, recalculateRiskZones } from "@/lib/eventGenerator";
-import { BastonSVG } from "./BastonSVG";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // ─── Mini metric card ─────────────────────────────────────────────────────────
 function MetricCard({ label, value }: { label: string; value: ReactNode }) {
@@ -43,6 +48,7 @@ export default function Dashboard() {
   const [glowing,    setGlowing]    = useState(false);
   const [eventCount, setEventCount] = useState(INITIAL_EVENTS.length);
   const [countKey,   setCountKey]   = useState(0);
+  const [logsOpen,   setLogsOpen]   = useState(false);
   const mapSectionRef = useRef<HTMLDivElement>(null);
 
   const latestEvent = events[events.length - 1] ?? null;
@@ -83,17 +89,68 @@ export default function Dashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useGSAP(() => {
+    // changing mango color from cane SVG when glowing
+      if(glowing) {
+        gsap.to("#parte-mango", {
+          fill: "#ef4444",
+          duration: 0.3,
+          stagger: 0.05,
+          yoyo: true,
+          onComplete: () => {
+          
+            gsap.to("#parte-mango", {
+              fill: "#211C1C",
+              delay: 0.2,
+              duration: 0.3,
+              stagger: 0.05,
+            });
+          
+          }
+        })
+      }
+
+
+  }, [glowing])
+
+  useGSAP(() =>{
+
+    let tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: ".total-container",
+        start: "top top",
+        pin: ".baston-svg",
+        end: "bottom bottom",
+        scrub: true,
+      }
+    });
+    tl.to('.baston-svg', {
+      x: '-420%',
+      scale: 0.6,
+      transformOrigin: "center center",
+      ease: "none",
+    }, 0)
+
+  },[])
+
   const scrollToMap = useCallback(() => {
     mapSectionRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
   return (
-    <div className="relative font-inter bg-[#f6f6f7] text-black min-h-screen">
+    <div className="total-container relative font-inter bg-[#f6f6f7] text-black min-h-screen ">
 
       {/* ═══════════════════════════════════════════════════════
           SECTION 1 — Main dashboard (100vh)
       ═══════════════════════════════════════════════════════ */}
       <section className="relative flex flex-col h-screen max-h-screen overflow-hidden px-6 py-6 gap-4">
+
+        {/* ── Logs sidebar ─────────────────────────────────── */}
+        <LogsSidebar
+          open={logsOpen}
+          onClose={() => setLogsOpen(false)}
+          events={events}
+        />
 
         {/* ── Row 1: top area ──────────────────────────────────── */}
         <div className="flex items-start justify-evenly gap-20  flex-1 min-h-0">
@@ -111,7 +168,7 @@ export default function Dashboard() {
 
             {/* Ver todos los logs */}
             <button
-              onClick={scrollToMap}
+              onClick={() => setLogsOpen(true)}
               className="rounded-sm border border-black/10 w-full font-playfair bg-black hover:bg-[#1a2030] transition-colors py-3 px-4 font-inter text-xs text-white/90 hover:text-white"
             >
               Ver todos los logs
@@ -121,9 +178,9 @@ export default function Dashboard() {
           {/* Center column — CaneModel */}
           <div className="w-100 flex flex-col items-center justify-center h-full gap-4">
             {/* <CaneModel glowing={glowing} /> */}
-            <BastonSVG glowing={glowing}/>
+            <CaneModel />
             
-            <button onClick={scrollToMap} className=" cursor-pointer shadow-sm rounded-full border border-black/50 animate-bounce fixed top-3/4 left-1/2 -translate-x-1/2 text-black hover:text-black transition-colors">
+            <button onClick={scrollToMap} className=" cursor-pointer shadow-sm rounded-full border border-black/50 animate-bounce absolute top-3/4 left-1/2 -translate-x-1/2 text-black hover:text-black transition-colors">
               <ChevronDown className="w-12" />
             </button>
           </div>
@@ -149,7 +206,7 @@ export default function Dashboard() {
               device={device}
               events={events}
               riskZones={riskZones}
-              className="flex-1 min-h-0"
+              className="flex-1 min-h-0 rounded-sm"
             />
 
             {/* Ver ubicación */}
@@ -179,17 +236,17 @@ export default function Dashboard() {
         className="relative flex h-screen max-h-screen overflow-hidden"
       >
         {/* Left panel */}
-        <div className="w-55 shrink-0 flex flex-col items-center justify-center gap-8 border-r border-white/5 px-6 py-8 bg-[#0B0F14]">
+        <div className="w-96 shrink-0 flex flex-col items-center  bg-amber-200/20 justify-center gap-8 border-r border-white/5 px-6 py-8">
 
           {/* Cane model placeholder (small) */}
-          <div className="w-22.5 h-40 rounded-sm border border-white/6 bg-white/2 flex items-center justify-center">
+          <div className="w-22.5 h-80 rounded-sm border border-white/6 flex items-center justify-center">
             <p className="font-inter text-[9px] text-black text-center px-2 leading-snug">
-              SVG<br/>placeholder
+              
             </p>
           </div>
 
           {/* Steps */}
-          <div className="flex items-center gap-3 w-full">
+          <div className="flex items-center gap-3 w-3/4 justify-between">
             <Footprints className="w-6 h-6 text-black shrink-0" />
             <div>
               <p className="font-inter text-2xl font-bold text-black tabular-nums leading-none">
@@ -200,7 +257,7 @@ export default function Dashboard() {
           </div>
 
           {/* Distance */}
-          <div className="flex items-center gap-3 w-full">
+          <div className="flex items-center gap-3 w-3/4 justify-between">
             <MapPin className="w-6 h-6 text-black shrink-0" />
             <div>
               <p className="font-inter text-2xl font-bold text-black tabular-nums leading-none">
@@ -217,7 +274,7 @@ export default function Dashboard() {
             device={device}
             events={events}
             riskZones={riskZones}
-            className="absolute inset-0 rounded-none"
+            className="absolute inset-0"
           />
         </div>
       </section>

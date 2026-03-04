@@ -88,7 +88,7 @@ export default function EventCard({ event, onViewMap }: EventCardProps) {
         <button
           onClick={onViewMap}
           className={[
-            "mt-3 w-full flex items-center justify-center gap-1.5",
+            "mt-3 w-full flex items-center bg-[#E8E5E5]/30 cursor-pointer justify-center gap-1.5",
             "rounded-lg border py-2 px-3",
             "font-inter text-xs font-medium transition-colors",
             sev === "high"

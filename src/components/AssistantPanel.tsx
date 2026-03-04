@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, X, ChevronRight } from "lucide-react";
+import { Bot, X, ChevronRight } from "lucide-react";
 import { CaneEvent, RiskZone } from "@/lib/mockData";
 
 interface AssistantPanelProps {
@@ -54,17 +54,17 @@ export default function AssistantPanel({ events, riskZones }: AssistantPanelProp
       <button
         onClick={() => setOpen((o) => !o)}
         className={[
-          "fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center",
+          "fixed bottom-6 right-6 z-50 cursor-pointer flex w-16 h-16 items-center justify-center",
           "rounded-full shadow-lg transition-all duration-200",
-          "bg-[#1e2433] border border-white/10 hover:bg-[#252e40] hover:scale-105",
+          "bg-[#1e2433]/50 backdrop-blur-2xl border border-white/10 hover:bg-[#252e40] hover:scale-105",
           open ? "rotate-45" : "",
         ].join(" ")}
         aria-label="Toggle assistant"
       >
         {open ? (
-          <X className="w-5 h-5 text-white/70" />
+          <X className="w-8 h-8 text-white/70" />
         ) : (
-          <MessageCircle className="w-5 h-5 text-white/70" />
+          <Bot className="w-8 h-8 text-white/70" />
         )}
       </button>
 
@@ -79,7 +79,7 @@ export default function AssistantPanel({ events, riskZones }: AssistantPanelProp
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-white/6 flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-white/40" />
+            <Bot className="w-4 h-4 text-white/40" />
             <span className="font-inter text-xs font-medium text-white/60 tracking-wide uppercase">
               Asistente
             </span>
@@ -95,7 +95,7 @@ export default function AssistantPanel({ events, riskZones }: AssistantPanelProp
                   </div>
                   {item.answer && (
                     <div className="self-start rounded-sm rounded-tl-sm bg-white border border-white/5 px-3 py-2 max-w-[90%]">
-                      <p className="font-inter text-[11px] text-white/60 leading-relaxed">{item.answer}</p>
+                      <p className="font-inter text-[11px] text-black leading-relaxed">{item.answer}</p>
                     </div>
                   )}
                 </div>

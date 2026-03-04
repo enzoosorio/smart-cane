@@ -26,6 +26,29 @@ const RISK_COLORS: Record<string, string> = {
   high:   "#ef4444",
 };
 
+// ─── Shared loader promise ────────────────────────────────────────────────────
+// Both MapView instances mount at the same time. A single promise shared across
+// instances ensures the second map doesn't miss the script `load` event.
+declare global {
+  interface Window { __gmapsReady?: Promise<void>; }
+}
+
+function loadGoogleMaps(apiKey: string): Promise<void> {
+  if (!window.__gmapsReady) {
+    window.__gmapsReady = new Promise<void>((resolve) => {
+      if (window.google?.maps) { resolve(); return; }
+      const script = document.createElement("script");
+      script.id    = "gmaps-script";
+      script.src   = `https://maps.googleapis.com/maps/api/js?key=${apiKey}`;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve();
+      document.head.appendChild(script);
+    });
+  }
+  return window.__gmapsReady;
+}
+
 interface MapViewProps {
   device: Device;
   events: CaneEvent[];
@@ -43,12 +66,11 @@ export default function MapView({ device, events, riskZones, className = "" }: M
 
   // ─── Load API & init map ─────────────────────────────────────────────────
   useEffect(() => {
-    if (mapRef.current || !containerRef.current) return;
+    if (!apiKey || !containerRef.current) return;
+    let cancelled = false;
 
-    const existing = document.getElementById("gmaps-script");
-
-    function initMap() {
-      if (!containerRef.current) return;
+    loadGoogleMaps(apiKey).then(() => {
+      if (cancelled || mapRef.current || !containerRef.current) return;
 
       const map = new window.google.maps.Map(containerRef.current, {
         center: device.location,
@@ -65,7 +87,6 @@ export default function MapView({ device, events, riskZones, className = "" }: M
       });
       mapRef.current = map;
 
-      // Device marker
       markerRef.current = new window.google.maps.Marker({
         position: device.location,
         map,
@@ -80,21 +101,9 @@ export default function MapView({ device, events, riskZones, className = "" }: M
         title: "Smart Cane",
         zIndex: 100,
       });
-    }
+    });
 
-    if (existing) {
-      if (window.google?.maps) initMap();
-      else existing.addEventListener("load", initMap);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id  = "gmaps-script";
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}`;
-    script.async = true;
-    script.defer = true;
-    script.onload = initMap;
-    document.head.appendChild(script);
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -158,12 +167,14 @@ export default function MapView({ device, events, riskZones, className = "" }: M
   }, [events]);
 
   return (
-    <div className={`relative overflow-hidden rounded-sm ${className}`}>
+    // `relative` intentionally removed — parent or className controls positioning.
+    // Keeping it here would conflict with `absolute` passed for the fullscreen map.
+    <div className={`overflow-hidden ${className}`}>
       {!apiKey && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-sm bg-white border border-black/10">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white border border-black/10">
           <p className="font-inter text-xs text-black text-center px-4">
             Agrega{" "}
-            <code className="text-amber-400/80">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>
+            <code className="text-amber-500">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>
             {" "}en <code className="text-black">.env.local</code>
           </p>
         </div>
